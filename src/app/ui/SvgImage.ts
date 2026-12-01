@@ -16,6 +16,7 @@ import ArrowBackSVG from '../../public/images/buttons/arrow_back.svg';
 import ToggleOnSVG from '../../public/images/buttons/toggle_on.svg';
 import ToggleOffSVG from '../../public/images/buttons/toggle_off.svg';
 import FullScreenSVG from '../../public/images/buttons/full_screen.svg';
+import GamepadSVG from '../../public/images/buttons/gamepad.svg';
 
 export enum Icon {
     BACK,
@@ -36,6 +37,7 @@ export enum Icon {
     ARROW_BACK,
     TOGGLE_ON,
     TOGGLE_OFF,
+    GAMEPAD,
 }
 
 export default class SvgImage {
@@ -46,6 +48,8 @@ export default class SvgImage {
                 return FullScreenSVG;
             case Icon.KEYBOARD:
                 return KeyboardSVG;
+            case Icon.GAMEPAD:
+                return GamepadSVG;
             case Icon.MORE:
                 return MoreSVG;
             case Icon.CAMERA:

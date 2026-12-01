@@ -33,6 +33,8 @@ import { ScrcpyFilePushStream } from '../filePush/ScrcpyFilePushStream';
 import { StreamFullscreen } from '../StreamFullscreen';
 import { StreamRecovery, StreamStatus } from '../StreamRecovery';
 import { getScrcpyPlayerOptions } from '../ScrcpyPlayers';
+import { GameKeyInput } from '../GameKeyInput';
+import { GameKeySettings } from '../toolbox/GameKeySettings';
 
 type StartParams = {
     udid: string;
@@ -77,6 +79,8 @@ export class StreamClientScrcpy
         sessionExpired: () => this.sessionExpired(),
     });
     private keyboardEnabled = false;
+    private gameKeyInput?: GameKeyInput;
+    private gameKeySettings?: GameKeySettings;
     private suspended = false;
 
     public static getPlayers(): ReturnType<typeof getScrcpyPlayerOptions> {
@@ -317,6 +321,8 @@ export class StreamClientScrcpy
         const oldInfo = this.player.getScreenInfo();
         if (!screenInfo.equals(oldInfo)) {
             this.player.setScreenInfo(screenInfo);
+            this.gameKeyInput?.setScreenSize(screenInfo.videoSize);
+            this.gameKeySettings?.setScreenSize(screenInfo.videoSize);
         }
 
         if (!videoSettings.equals(this.player.getVideoSettings())) {
@@ -386,6 +392,8 @@ export class StreamClientScrcpy
     }
 
     private disconnectStream(): void {
+        this.gameKeyInput?.setConnected(false);
+        this.gameKeySettings?.setConnected(false);
         const receiver = this.streamReceiver;
         this.streamReceiver = undefined;
         if (receiver) {
@@ -442,6 +450,8 @@ export class StreamClientScrcpy
                 this.filePushHandler = new FilePushHandler(element, new ScrcpyFilePushStream(this.streamReceiver));
                 this.filePushHandler.addEventListener(new DragAndPushLogger(element));
                 this.setHandleKeyboardEvents(this.keyboardEnabled);
+                this.gameKeyInput?.setConnected(true);
+                this.gameKeySettings?.setConnected(true);
             }
             return;
         }
@@ -491,6 +501,8 @@ export class StreamClientScrcpy
 
     private stopStream(): void {
         this.recovery.stop();
+        this.gameKeyInput?.dispose();
+        this.gameKeySettings?.dispose();
         this.fullscreen?.dispose();
         this.moreBox?.dispose();
         this.player?.off('first-frame', this.onFirstFrame);
@@ -599,6 +611,13 @@ export class StreamClientScrcpy
         deviceView.appendChild(video);
         deviceView.appendChild(moreBox);
         player.setParent(video);
+        this.gameKeyInput = new GameKeyInput(deviceView, video, (message) => {
+            if (this.streamReceiver?.hasConnection()) {
+                this.streamReceiver.sendEvent(message);
+            }
+        });
+        this.gameKeySettings = new GameKeySettings(udid, video, this.gameKeyInput, (open) => googMoreBox.setOpen(open));
+        moreBox.firstElementChild?.after(this.gameKeySettings.element);
         player.pause();
 
         document.body.appendChild(deviceView);
@@ -674,8 +693,16 @@ export class StreamClientScrcpy
         }
     }
 
+    public setGameKeyboardEnabled(enabled: boolean): void {
+        this.gameKeyInput?.setEnabled(enabled);
+    }
+
     public onKeyEvent(event: KeyCodeControlMessage): void {
         this.sendMessage(event);
+    }
+
+    public onPaste(text: string): void {
+        this.sendMessage(CommandControlMessage.createSetClipboardCommand(text, true));
     }
 
     public sendNewVideoSetting(videoSettings: VideoSettings, save = true): void {

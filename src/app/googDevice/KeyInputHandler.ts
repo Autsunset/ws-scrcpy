@@ -4,26 +4,42 @@ import { KeyToCodeMap } from './KeyToCodeMap';
 
 export interface KeyEventListener {
     onKeyEvent: (event: KeyCodeControlMessage) => void;
+    onPaste: (text: string) => void;
 }
 
 export class KeyInputHandler {
     private static readonly pressedKeys = new Map<number, number>();
     private static readonly listeners: Set<KeyEventListener> = new Set();
+    private static isLocalInput(event: Event): boolean {
+        const target = event.composedPath()[0];
+        return (
+            target instanceof HTMLElement &&
+            (target.isContentEditable || !!target.closest('input, textarea, select, button, [role="textbox"]'))
+        );
+    }
+
     private static handler = (event: KeyboardEvent): void => {
         const keyCode = KeyToCodeMap.get(event.code);
         if (!keyCode) {
             return;
         }
-        const target = event.composedPath()[0];
-        const editing =
-            target instanceof HTMLElement &&
-            (target.isContentEditable || !!target.closest('input, textarea, select, button, [role="textbox"]'));
+        const editing = KeyInputHandler.isLocalInput(event);
         const keyUp = event.type === 'keyup';
         const previous = KeyInputHandler.pressedKeys.get(keyCode);
         if (
             keyUp
                 ? previous === undefined
                 : editing || event.isComposing || event.defaultPrevented || (event.repeat && previous === undefined)
+        ) {
+            return;
+        }
+        if (
+            !keyUp &&
+            previous === undefined &&
+            event.key.toLowerCase() === 'v' &&
+            event.ctrlKey !== event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey
         ) {
             return;
         }
@@ -51,6 +67,17 @@ export class KeyInputHandler {
             event.preventDefault();
         }
     };
+    private static pasteHandler = (event: ClipboardEvent): void => {
+        if (event.defaultPrevented || KeyInputHandler.isLocalInput(event)) {
+            return;
+        }
+        const text = event.clipboardData?.getData('text/plain');
+        if (!text) {
+            return;
+        }
+        event.preventDefault();
+        KeyInputHandler.listeners.forEach((listener) => listener.onPaste(text));
+    };
     private static releaseKeys = (): void => {
         for (const keyCode of KeyInputHandler.pressedKeys.keys()) {
             const message = new KeyCodeControlMessage(KeyEvent.ACTION_UP, keyCode, 0, 0);
@@ -62,11 +89,13 @@ export class KeyInputHandler {
     private static attachListeners(): void {
         document.body.addEventListener('keydown', this.handler);
         document.body.addEventListener('keyup', this.handler);
+        document.body.addEventListener('paste', this.pasteHandler);
         window.addEventListener('blur', this.releaseKeys);
     }
     private static detachListeners(): void {
         document.body.removeEventListener('keydown', this.handler);
         document.body.removeEventListener('keyup', this.handler);
+        document.body.removeEventListener('paste', this.pasteHandler);
         window.removeEventListener('blur', this.releaseKeys);
     }
     public static addEventListener(listener: KeyEventListener): void {

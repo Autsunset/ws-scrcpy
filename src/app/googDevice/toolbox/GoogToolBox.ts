@@ -135,6 +135,21 @@ export class GoogToolBox extends ToolBox {
             client.setHandleKeyboardEvents(true);
         }
         elements.push(keyboard);
+        const gamepad = new ToolBoxCheckbox(
+            '游戏键盘（在投屏设置中编辑键位）',
+            SvgImage.Icon.GAMEPAD,
+            `game_keyboard_${udid}_${playerName}`,
+        );
+        gamepad.getElement().classList.add('game-key-toggle');
+        gamepad.getElement().setAttribute('aria-label', '游戏键盘');
+        gamepad.addEventListener('change', (_, el) => {
+            const element = el.getElement();
+            client.setGameKeyboardEnabled(element.checked);
+            if (element.checked) {
+                element.closest<HTMLElement>('.device-view')?.focus({ preventScroll: true });
+            }
+        });
+        elements.push(gamepad);
 
         if (settingsMenu) {
             const moreBox = settingsMenu.getHolderElement();

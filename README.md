@@ -86,7 +86,8 @@ current point
 * Mouse wheel and touchpad vertical/horizontal scrolling
 * Capturing keyboard events
 * Injecting text (ASCII only)
-* Copy to/from device clipboard
+* Copy to/from device clipboard. With keyboard capture enabled, press <kbd>Ctrl</kbd> + <kbd>V</kbd>
+  (<kbd>Cmd</kbd> + <kbd>V</kbd> on macOS) in the stream view to paste text from your computer into Android.
 * Device "rotation"
 
 #### File push

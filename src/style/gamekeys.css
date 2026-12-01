@@ -1,0 +1,130 @@
+.control-wrapper > input.game-key-toggle[type='checkbox'] {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+.control-wrapper > input.game-key-toggle:focus-visible + label {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.game-key-settings {
+    margin: 0.65rem 0;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.55rem 0.65rem;
+}
+
+.game-key-settings summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.game-key-settings > div,
+.game-key-settings fieldset {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0.5rem 0 0;
+}
+
+.game-key-settings fieldset {
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 0.45rem;
+}
+
+.game-key-settings p {
+    margin: 0;
+    color: var(--text-color-light);
+    font-size: 0.82rem;
+}
+
+.game-key-settings > [role='status']:not(:empty) {
+    margin-top: 0.45rem;
+    color: var(--accent-color);
+}
+
+.game-key-settings .game-key-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.35rem;
+}
+
+.game-key-row select {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.game-key-settings input[readonly] {
+    display: block;
+    width: 5rem;
+}
+
+.game-key-layer {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.game-key-plane {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+
+.game-key-placing .game-key-plane {
+    pointer-events: auto;
+    cursor: crosshair;
+    touch-action: none;
+    outline: 1px solid #a5d8ff;
+    outline-offset: -1px;
+}
+
+.game-key-plane span,
+.game-key-guidance {
+    color: #fff;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(165, 216, 255, 0.75);
+    border-radius: 4px;
+    font: 600 0.82rem/1.35 var(--font-sans);
+}
+
+.game-key-plane span {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0.2rem 0.35rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.game-key-plane .game-key-center {
+    width: 0.45rem;
+    height: 0.45rem;
+    padding: 0;
+    border-radius: 50%;
+    background: #a5d8ff;
+}
+
+.game-key-guidance:not([hidden]) {
+    position: absolute;
+    top: 0.55rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    width: max-content;
+    max-width: calc(100% - 1rem);
+}
+
+.game-key-guidance button {
+    pointer-events: auto;
+}
