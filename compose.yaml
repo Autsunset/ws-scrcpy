@@ -9,6 +9,7 @@ services:
       WS_SCRCPY_ADB_TARGET: ${REDROID_ADB_TARGET:-redroid:5555}
       WS_SCRCPY_AUTH_ORIGIN: ${WS_SCRCPY_AUTH_ORIGIN:-http://localhost:8080}
       WS_SCRCPY_AUTH_EXTRA_ORIGINS: ${WS_SCRCPY_AUTH_EXTRA_ORIGINS:-}
+      WS_SCRCPY_TRUSTED_PROXIES: ${WS_SCRCPY_TRUSTED_PROXIES:-}
       WS_SCRCPY_PASSWORD_FILE: /run/secrets/ws_scrcpy_password
     secrets:
       - ws_scrcpy_password

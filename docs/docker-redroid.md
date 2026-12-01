@@ -29,6 +29,8 @@ Compose 接入已有 Redroid，不重建它，也不占现有 WebScreen 的 `807
 
    浏览器打开 `http://localhost:8080`，用生成的密码登录。检查设备列表、首帧、触控，以及重启 `ws-scrcpy` 后能否恢复。`docker compose exec ws-scrcpy adb devices -l` 用于区分 ADB 未连通、未授权与浏览器串流问题。若设备要求授权，只在设备侧确认自己发起的 ADB 请求。
 
+登录失败按客户端 IP 计数。经过反向代理时，可在 `.env` 的 `WS_SCRCPY_TRUSTED_PROXIES` 中填写可信代理的 IP 或 CIDR，多项用逗号分隔。仅填写能保证转发地址真实的代理，并让最外层可信代理覆盖客户端传入的 `X-Forwarded-For`。留空时使用 TCP 对端地址，同一代理后的访客将共用冷却时间。
+
 ### 通过局域网 HTTPS 访问
 
 如果飞牛不允许 SSH 端口转发，可以直接使用局域网 HTTPS。将 `.env` 中的绑定 IP 设为飞牛的局域网 IP，不要设为 `0.0.0.0`，并让登录 origin 与浏览器地址一致：

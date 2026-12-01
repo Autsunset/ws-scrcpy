@@ -86,6 +86,10 @@ export class HttpServer extends TypedEmitter<HttpServerEvents> implements Servic
         const auth = SessionAuth.getInstance();
         const base = PATHNAME.replace(/\/?$/, '/');
         this.mainApp = express();
+        const trustedProxies = process.env.WS_SCRCPY_TRUSTED_PROXIES?.trim();
+        if (trustedProxies) {
+            this.mainApp.set('trust proxy', trustedProxies);
+        }
         this.mainApp.disable('x-powered-by');
         const app = express.Router();
         if (HttpServer.SERVE_STATIC && HttpServer.PUBLIC_DIR) {

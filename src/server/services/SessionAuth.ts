@@ -12,6 +12,7 @@ const REMEMBER_LIFETIME = 14 * 24 * 60 * 60 * 1000;
 const MAX_SESSIONS = 16;
 const MAX_FAILURES = 8;
 const LOGIN_COOLDOWN = 60_000;
+const MAX_LOGIN_CLIENTS = 4096;
 
 interface Session {
     origin: string;
@@ -30,8 +31,7 @@ export class SessionAuth {
     private readonly secure: boolean;
     private readonly cookieName: string;
     private readonly sessionFile = join(homedir(), '.ws-scrcpy', 'sessions.json');
-    private failures = 0;
-    private cooldownUntil = 0;
+    private readonly loginFailures = new Map<string, { count: number; expiresAt: number }>();
 
     public static getInstance(): SessionAuth {
         return (this.instance ??= new SessionAuth());
@@ -208,6 +208,15 @@ export class SessionAuth {
         return true;
     }
 
+    private recordFailure(client: string, count: number, now: number): void {
+        // Refresh insertion order so the oldest idle client is evicted first.
+        this.loginFailures.delete(client);
+        if (this.loginFailures.size >= MAX_LOGIN_CLIENTS) {
+            this.loginFailures.delete(this.loginFailures.keys().next().value!);
+        }
+        this.loginFailures.set(client, { count, expiresAt: now + LOGIN_COOLDOWN });
+    }
+
     public router(base: string): Router {
         const router = Router();
         router.get('/healthz', (_request, response) => response.sendStatus(204));
@@ -240,24 +249,25 @@ export class SessionAuth {
                     next();
                 }
             },
-            express.urlencoded({ extended: false, limit: '2kb', parameterLimit: 2 }),
+            express.urlencoded({ extended: false, inflate: false, limit: '2kb', parameterLimit: 2 }),
             (request, response) => {
-                const remaining = this.cooldownUntil - Date.now();
-                if (remaining > 0) {
+                const client = request.ip || request.socket.remoteAddress || 'unknown';
+                const now = Date.now();
+                const failures = this.loginFailures.get(client);
+                const count = failures && failures.expiresAt > now ? failures.count : 0;
+                if (failures && count >= MAX_FAILURES) {
+                    const remaining = failures.expiresAt - now;
                     response.set('Retry-After', String(Math.ceil(remaining / 1000)));
                     response.status(429).send(sessionPage('login', '尝试次数过多，请稍后再试。'));
                     return;
                 }
                 const password: unknown = request.body?.password;
                 if (typeof password !== 'string' || !timingSafeEqual(this.hash(password), passwordHash)) {
-                    if (++this.failures >= MAX_FAILURES) {
-                        this.cooldownUntil = Date.now() + LOGIN_COOLDOWN;
-                        this.failures = 0;
-                    }
+                    this.recordFailure(client, count + 1, now);
                     response.status(401).send(sessionPage('login', '密码不正确，请重试。'));
                     return;
                 }
-                this.failures = 0;
+                this.loginFailures.delete(client);
                 this.revoke(this.requestId(request));
                 const remembered = request.body?.remember === 'yes';
                 const lifetime = remembered ? REMEMBER_LIFETIME : SESSION_LIFETIME;
